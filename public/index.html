@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1014">
+<meta name="description" content="Impostor: a pass-the-phone party word game. One secret word, one impostor.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1014'/%3E%3Ctext x='32' y='46' font-family='system-ui,sans-serif' font-size='40' font-weight='900' text-anchor='middle' fill='%23ff5a3c'%3E%3F%3C/text%3E%3C/svg%3E">
+<title>Impostor</title>
+<style>
+  :root { --bg:#0f1014; --surface:#1a1c23; --line:#2d303b; --text:#f3f1ea; --muted:#9a9cab; --accent:#ff5a3c; }
+  * { box-sizing:border-box; margin:0; }
+  html { -webkit-text-size-adjust:100%; }
+  body { background:var(--bg); color:var(--text); font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
+  #app { max-width:440px; min-height:100dvh; margin:0 auto; padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:22px; }
+  h1 { font-size:44px; line-height:1; font-weight:900; letter-spacing:-.03em; overflow-wrap:anywhere; }
+  h2 { font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; display:flex; justify-content:space-between; }
+  .sub { color:var(--muted); margin-top:8px; }
+  .step { color:var(--muted); font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+  button, input { font:inherit; color:inherit; }
+  button { cursor:pointer; border:0; border-radius:14px; touch-action:manipulation; }
+  button:disabled { opacity:.35; cursor:default; }
+  .primary { background:var(--accent); color:#190500; font-weight:800; font-size:19px; padding:18px; width:100%; margin-top:auto; }
+  .ghost { background:transparent; border:1.5px dashed var(--line); color:var(--muted); padding:13px; width:100%; }
+  .link { background:none; color:var(--muted); padding:12px; width:100%; text-decoration:underline; text-underline-offset:3px; }
+  .players { list-style:none; padding:0; display:grid; gap:8px; margin-bottom:8px; }
+  .players li { display:flex; gap:8px; }
+  input { flex:1; min-width:0; background:var(--surface); border:1.5px solid var(--line); border-radius:14px; padding:13px 14px; outline:0; }
+  input:focus { border-color:var(--accent); }
+  input::placeholder { color:#666978; }
+  .x { width:50px; background:var(--surface); color:var(--muted); font-size:22px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--surface); border-radius:14px; padding:10px 10px 10px 16px; }
+  .stepper { display:flex; align-items:center; gap:4px; }
+  .stepper button { width:44px; height:44px; background:var(--line); font-size:22px; font-weight:700; }
+  .stepper b { width:34px; text-align:center; font-size:20px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { background:var(--surface); border:1.5px solid var(--line); color:var(--muted); padding:10px 14px; border-radius:999px; font-size:15px; }
+  .chip[aria-pressed=true] { background:var(--text); border-color:var(--text); color:var(--bg); font-weight:700; }
+  .switch { width:56px; height:34px; border-radius:999px; background:var(--line); position:relative; flex:none; }
+  .switch::after { content:""; position:absolute; top:4px; left:4px; width:26px; height:26px; border-radius:50%; background:var(--text); transition:transform .15s; }
+  .switch[aria-pressed=true] { background:var(--accent); }
+  .switch[aria-pressed=true]::after { transform:translateX(22px); }
+  .card { flex:1; min-height:260px; border-radius:24px; background:var(--surface); border:2px dashed var(--line); display:grid; place-items:center; text-align:center; padding:24px; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
+  .card > div { grid-area:1/1; display:grid; gap:10px; }
+  .card .front { font-size:24px; font-weight:800; }
+  .card small { font-size:15px; font-weight:500; color:var(--muted); }
+  .card strong { font-size:40px; line-height:1.05; font-weight:900; letter-spacing:-.02em; overflow-wrap:anywhere; }
+  .card .back { visibility:hidden; }
+  .card.show { border-style:solid; border-color:var(--text); }
+  .card.show .back { visibility:visible; }
+  .card.show .front { visibility:hidden; }
+  .big { flex:1; display:grid; align-content:center; gap:14px; text-align:center; }
+  .big .clock { font-size:64px; font-weight:900; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+  .big p { color:var(--muted); }
+  .big em { font-style:normal; color:var(--text); font-weight:800; }
+  .word { color:var(--accent); }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+  .top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .langs { display:flex; flex:none; background:var(--surface); border-radius:999px; padding:3px; margin-top:4px; }
+  .langs button { background:none; color:var(--muted); font-size:13px; font-weight:700; letter-spacing:.04em; padding:9px 11px; border-radius:999px; }
+  .langs button[aria-pressed=true] { background:var(--text); color:var(--bg); }
+  footer { text-align:center; color:#6f7282; font-size:12px; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const L = {
+  pt: {
+    tagline: 'Um celular, uma palavra secreta e alguém fingindo que sabe qual é.',
+    language: 'Idioma', players: 'Jogadores', player: 'Jogador', remove: 'Remover', add: '+ Adicionar jogador',
+    rules: 'Regras', impostors: 'Impostores', less: 'Menos', more: 'Mais', hint: 'Impostor vê a categoria',
+    categories: 'Categorias', play: 'Jogar', of: 'de', passTo: 'Passe o celular para',
+    hold: 'Segure para ver', holdSub: 'Confira se ninguém está olhando', youAre: 'Você é', theImp: 'o impostor',
+    category: 'Categoria', bluff: 'Disfarce e descubra a palavra', wordIs: 'A palavra é',
+    next: 'Já vi, próximo', begin: 'Começar a rodada', live: 'Rodada valendo', starts: 'começa.',
+    explain: 'Cada um diz uma palavra ligada à palavra secreta, sem entregar demais. Depois, votem em quem é o impostor.',
+    reveal: 'Revelar impostor', again: 'Toque de novo para revelar', over: 'Fim da rodada',
+    impWas: 'O impostor era', impsWere: 'Os impostores eram', wordWas: 'A palavra era',
+    newRound: 'Nova rodada', change: 'Mudar jogadores ou regras', credit: 'Desenvolvimento assistido por IA · Claude Code',
+    cats: {
+      food: ['Comidas', ['pizza','brigadeiro','feijoada','sushi','coxinha','pastel','churrasco','lasanha','pão de queijo','açaí','hambúrguer','tapioca','sorvete','pipoca','strogonoff','macarrão','panqueca','moqueca','farofa','pudim']],
+      animals: ['Animais', ['cachorro','gato','elefante','girafa','capivara','tubarão','papagaio','jacaré','pinguim','macaco','cavalo','tartaruga','coruja','golfinho','onça','formiga','polvo','galinha','morcego','canguru']],
+      places: ['Lugares', ['praia','aeroporto','hospital','escola','shopping','cinema','academia','padaria','igreja','estádio','fazenda','biblioteca','supermercado','zoológico','museu','circo','cemitério','hotel','farmácia','parque de diversões']],
+      objects: ['Objetos', ['guarda-chuva','escova de dentes','controle remoto','geladeira','travesseiro','espelho','mochila','relógio','tesoura','chinelo','violão','ventilador','celular','óculos','panela','vela','chave','cadeira','bicicleta','lanterna']],
+      jobs: ['Profissões', ['médico','professor','bombeiro','padeiro','motorista','dentista','piloto','cozinheiro','advogado','policial','pedreiro','cantor','jornalista','veterinário','garçom','eletricista','astronauta','palhaço','juiz','cabeleireiro']],
+      sports: ['Esportes e lazer', ['futebol','vôlei','natação','surfe','skate','xadrez','capoeira','boliche','pescaria','karaokê','basquete','tênis','corrida','dança','baralho','videogame','acampamento','ioga','sinuca','pipa']]
+    }
+  },
+  es: {
+    tagline: 'Un teléfono, una palabra secreta y alguien fingiendo que la sabe.',
+    language: 'Idioma', players: 'Jugadores', player: 'Jugador', remove: 'Quitar', add: '+ Añadir jugador',
+    rules: 'Reglas', impostors: 'Impostores', less: 'Menos', more: 'Más', hint: 'El impostor ve la categoría',
+    categories: 'Categorías', play: 'Jugar', of: 'de', passTo: 'Pasa el teléfono a',
+    hold: 'Mantén pulsado para ver', holdSub: 'Comprueba que nadie esté mirando', youAre: 'Eres', theImp: 'el impostor',
+    category: 'Categoría', bluff: 'Disimula y descubre la palabra', wordIs: 'La palabra es',
+    next: 'Ya la vi, siguiente', begin: 'Empezar la ronda', live: 'Ronda en juego', starts: 'empieza.',
+    explain: 'Cada uno dice una palabra relacionada con la palabra secreta, sin revelar demasiado. Después, voten quién es el impostor.',
+    reveal: 'Revelar al impostor', again: 'Toca otra vez para revelar', over: 'Fin de la ronda',
+    impWas: 'El impostor era', impsWere: 'Los impostores eran', wordWas: 'La palabra era',
+    newRound: 'Nueva ronda', change: 'Cambiar jugadores o reglas', credit: 'Desarrollo asistido por IA · Claude Code',
+    cats: {
+      food: ['Comidas', ['pizza','paella','tortilla','sushi','empanada','taco','asado','lasaña','churros','helado','hamburguesa','arepa','palomitas','espaguetis','croqueta','flan','ceviche','gazpacho','bocadillo','guacamole']],
+      animals: ['Animales', ['perro','gato','elefante','jirafa','capibara','tiburón','loro','cocodrilo','pingüino','mono','caballo','tortuga','búho','delfín','jaguar','hormiga','pulpo','gallina','murciélago','canguro']],
+      places: ['Lugares', ['playa','aeropuerto','hospital','escuela','centro comercial','cine','gimnasio','panadería','iglesia','estadio','granja','biblioteca','supermercado','zoológico','museo','circo','cementerio','hotel','farmacia','parque de atracciones']],
+      objects: ['Objetos', ['paraguas','cepillo de dientes','control remoto','nevera','almohada','espejo','mochila','reloj','tijeras','chanclas','guitarra','ventilador','celular','gafas','sartén','vela','llave','silla','bicicleta','linterna']],
+      jobs: ['Profesiones', ['médico','profesor','bombero','panadero','conductor','dentista','piloto','cocinero','abogado','policía','albañil','cantante','periodista','veterinario','camarero','electricista','astronauta','payaso','juez','peluquero']],
+      sports: ['Deportes y ocio', ['fútbol','voleibol','natación','surf','skate','ajedrez','karate','bolos','pesca','karaoke','baloncesto','tenis','correr','baile','cartas','videojuegos','acampada','yoga','billar','cometa']]
+    }
+  },
+  en: {
+    tagline: 'One phone, one secret word, and someone pretending to know it.',
+    language: 'Language', players: 'Players', player: 'Player', remove: 'Remove', add: '+ Add player',
+    rules: 'Rules', impostors: 'Impostors', less: 'Fewer', more: 'More', hint: 'Impostor sees the category',
+    categories: 'Categories', play: 'Play', of: 'of', passTo: 'Pass the phone to',
+    hold: 'Hold to reveal', holdSub: 'Make sure no one is looking', youAre: 'You are', theImp: 'the impostor',
+    category: 'Category', bluff: 'Blend in and figure out the word', wordIs: 'The word is',
+    next: 'Got it, next', begin: 'Start the round', live: 'Round in play', starts: 'goes first.',
+    explain: 'Each player says one word related to the secret word without giving too much away. Then vote on who the impostor is.',
+    reveal: 'Reveal the impostor', again: 'Tap again to reveal', over: 'Round over',
+    impWas: 'The impostor was', impsWere: 'The impostors were', wordWas: 'The word was',
+    newRound: 'New round', change: 'Change players or rules', credit: 'AI-assisted development · Claude Code',
+    cats: {
+      food: ['Food', ['pizza','brownie','burrito','sushi','pancake','taco','barbecue','lasagna','grilled cheese','ice cream','hamburger','hot dog','popcorn','spaghetti','omelet','donut','salad','soup','sandwich','cheesecake']],
+      animals: ['Animals', ['dog','cat','elephant','giraffe','capybara','shark','parrot','alligator','penguin','monkey','horse','turtle','owl','dolphin','jaguar','ant','octopus','chicken','bat','kangaroo']],
+      places: ['Places', ['beach','airport','hospital','school','mall','movie theater','gym','bakery','church','stadium','farm','library','supermarket','zoo','museum','circus','cemetery','hotel','pharmacy','amusement park']],
+      objects: ['Objects', ['umbrella','toothbrush','remote control','refrigerator','pillow','mirror','backpack','watch','scissors','flip-flops','guitar','fan','phone','glasses','frying pan','candle','key','chair','bicycle','flashlight']],
+      jobs: ['Jobs', ['doctor','teacher','firefighter','baker','driver','dentist','pilot','chef','lawyer','police officer','builder','singer','journalist','veterinarian','waiter','electrician','astronaut','clown','judge','hairdresser']],
+      sports: ['Sports and leisure', ['soccer','volleyball','swimming','surfing','skateboarding','chess','karate','bowling','fishing','karaoke','basketball','tennis','running','dancing','cards','video games','camping','yoga','pool','kite flying']]
+    }
+  }
+};
+const LANGS = Object.keys(L), CAT_IDS = Object.keys(L.pt.cats);
+const MIN = 3, MAX = 20, KEY = 'impostor-cfg';
+const app = document.querySelector('#app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const maxImp = n => Math.max(1, Math.floor((n - 1) / 2));
+const used = new Set();
+const nav = (typeof navigator !== 'undefined' && navigator.language || 'pt').slice(0, 2).toLowerCase();
+let cfg = { names: ['', '', ''], imp: 1, cats: CAT_IDS.slice(), hint: true, lang: LANGS.includes(nav) ? nav : 'pt' };
+let round = null, timer = null, t = L[cfg.lang];
+
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s && Array.isArray(s.names) && s.names.length >= MIN) {
+    cfg.names = s.names.slice(0, MAX).map(String);
+    cfg.imp = Math.max(1, s.imp | 0);
+    const cats = (s.cats || []).filter(c => CAT_IDS.includes(c));
+    if (cats.length) cfg.cats = cats;
+    cfg.hint = s.hint !== false;
+    if (LANGS.includes(s.lang)) cfg.lang = s.lang;
+  }
+} catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
+
+function show(html) { clearInterval(timer); app.innerHTML = html; }
+
+function setup() {
+  t = L[cfg.lang];
+  document.documentElement.lang = cfg.lang === 'pt' ? 'pt-BR' : cfg.lang;
+  const n = cfg.names.length;
+  cfg.imp = Math.min(cfg.imp, maxImp(n));
+  show(`
+    <header>
+      <div class="top"><h1>Impostor</h1><div class="langs" role="group" aria-label="${t.language}">${LANGS.map(l => `<button data-act="lang" data-v="${l}" aria-pressed="${l === cfg.lang}">${l.toUpperCase()}</button>`).join('')}</div></div>
+      <p class="sub">${t.tagline}</p>
+    </header>
+    <section>
+      <h2>${t.players} <span>${n}</span></h2>
+      <ol class="players">${cfg.names.map((nm, i) => `<li><input data-i="${i}" value="${esc(nm)}" placeholder="${t.player} ${i + 1}" maxlength="18" autocomplete="off" autocapitalize="words"><button class="x" data-act="rm" data-v="${i}" aria-label="${t.remove} ${i + 1}" ${n <= MIN ? 'disabled' : ''}>×</button></li>`).join('')}</ol>
+      <button class="ghost" data-act="add" ${n >= MAX ? 'disabled' : ''}>${t.add}</button>
+    </section>
+    <section>
+      <h2>${t.rules}</h2>
+      <div class="row"><span>${t.impostors}</span><div class="stepper"><button data-act="imp" data-v="-1" aria-label="${t.less}" ${cfg.imp <= 1 ? 'disabled' : ''}>−</button><b>${cfg.imp}</b><button data-act="imp" data-v="1" aria-label="${t.more}" ${cfg.imp >= maxImp(n) ? 'disabled' : ''}>+</button></div></div>
+      <div class="row" style="margin-top:8px"><span>${t.hint}</span><button class="switch" data-act="hint" aria-pressed="${cfg.hint}" aria-label="${t.hint}"></button></div>
+    </section>
+    <section>
+      <h2>${t.categories}</h2>
+      <div class="chips">${CAT_IDS.map(c => `<button class="chip" data-act="cat" data-v="${c}" aria-pressed="${cfg.cats.includes(c)}">${esc(t.cats[c][0])}</button>`).join('')}</div>
+    </section>
+    <button class="primary" data-act="start">${t.play}</button>
+    <footer>${t.credit}</footer>`);
+}
+
+function start() {
+  const names = cfg.names.map((s, i) => s.trim() || t.player + ' ' + (i + 1));
+  const pool = cfg.cats.flatMap(c => t.cats[c][1].map(w => [c, w]));
+  let avail = pool.filter(p => !used.has(p[1]));
+  if (!avail.length) { used.clear(); avail = pool; }
+  const [cat, word] = pick(avail);
+  used.add(word);
+  const idx = names.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  round = { names, cat: t.cats[cat][0], word, imps: new Set(idx.slice(0, cfg.imp)), i: 0, starter: pick(names) };
+  pass();
+}
+
+function pass() {
+  const r = round, isImp = r.imps.has(r.i), last = r.i === r.names.length - 1;
+  show(`
+    <p class="step">${r.i + 1} ${t.of} ${r.names.length}</p>
+    <header><p class="sub" style="margin:0 0 6px">${t.passTo}</p><h1>${esc(r.names[r.i])}</h1></header>
+    <div id="hold" class="card" role="button" tabindex="0" aria-label="${t.hold}">
+      <div class="front">${t.hold}<small>${t.holdSub}</small></div>
+      <div class="back">${isImp
+        ? `<small>${t.youAre}</small><strong>${t.theImp}</strong><small>${cfg.hint ? t.category + ': ' + esc(r.cat) : t.bluff}</small>`
+        : `<small>${t.wordIs}</small><strong>${esc(r.word)}</strong><small>${t.category}: ${esc(r.cat)}</small>`}</div>
+    </div>
+    <button class="primary" data-act="next" disabled>${last ? t.begin : t.next}</button>`);
+  const hold = document.querySelector('#hold');
+  const on = e => { e.preventDefault(); hold.classList.add('show'); };
+  const off = () => { if (!hold.classList.contains('show')) return; hold.classList.remove('show'); document.querySelector('[data-act=next]').disabled = false; };
+  hold.addEventListener('pointerdown', on);
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) hold.addEventListener(ev, off);
+  hold.addEventListener('contextmenu', e => e.preventDefault());
+  hold.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') on(e); });
+  hold.addEventListener('keyup', off);
+}
+
+function talk() {
+  show(`
+    <p class="step">${t.live}</p>
+    <div class="big">
+      <div class="clock" id="clock">0:00</div>
+      <p><em>${esc(round.starter)}</em> ${t.starts}</p>
+      <p>${t.explain}</p>
+    </div>
+    <button class="primary" data-act="reveal">${t.reveal}</button>`);
+  const t0 = Date.now();
+  timer = setInterval(() => {
+    const s = Math.floor((Date.now() - t0) / 1000), el = document.querySelector('#clock');
+    if (el) el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }, 1000);
+}
+
+function end() {
+  const r = round, imps = r.names.filter((_, i) => r.imps.has(i));
+  show(`
+    <p class="step">${t.over}</p>
+    <div class="big">
+      <p>${imps.length > 1 ? t.impsWere : t.impWas}</p>
+      <h1>${imps.map(esc).join('<br>')}</h1>
+      <p style="margin-top:18px">${t.wordWas}</p>
+      <h1 class="word">${esc(r.word)}</h1>
+    </div>
+    <button class="primary" data-act="start">${t.newRound}</button>
+    <button class="link" data-act="setup">${t.change}</button>`);
+}
+
+function act(a, b) {
+  const v = b.dataset.v;
+  if (a === 'add') { cfg.names.push(''); save(); setup(); const ins = app.querySelectorAll('input'); if (ins.length) ins[ins.length - 1].focus(); }
+  else if (a === 'rm') { cfg.names.splice(+v, 1); save(); setup(); }
+  else if (a === 'imp') { cfg.imp = Math.min(maxImp(cfg.names.length), Math.max(1, cfg.imp + +v)); save(); setup(); }
+  else if (a === 'hint') { cfg.hint = !cfg.hint; save(); setup(); }
+  else if (a === 'lang') { if (LANGS.includes(v)) { cfg.lang = v; used.clear(); save(); setup(); } }
+  else if (a === 'cat') {
+    if (!cfg.cats.includes(v)) cfg.cats.push(v);
+    else if (cfg.cats.length > 1) cfg.cats = cfg.cats.filter(c => c !== v);
+    save(); setup();
+  }
+  else if (a === 'start') start();
+  else if (a === 'next') { round.i++; round.i < round.names.length ? pass() : talk(); }
+  else if (a === 'reveal') { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t.again; } else end(); }
+  else if (a === 'setup') setup();
+}
+
+app.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) act(b.dataset.act, b); });
+app.addEventListener('input', e => { const i = e.target.dataset.i; if (i != null) { cfg.names[+i] = e.target.value; save(); } });
+setup();
+</script>
+</body>
+</html>
